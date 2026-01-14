@@ -2,9 +2,10 @@ package GUI;
 
 import Factory.PersonFactory;
 import DTO.PersonInfo;
-
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
+import java.net.MalformedURLException;
 
 public class EditorPerson extends JDialog {
     private final JTextField txtName = new JTextField(15);
@@ -19,14 +20,22 @@ public class EditorPerson extends JDialog {
         super(parent, "Person Editor", true);
         setLayout(new BorderLayout());
 
-        // Layout: 4 rows for Name, Surname, Address, Age
+        // --- Toolbar ---
+        JToolBar toolBar = new JToolBar();
+        toolBar.setFloatable(false);
+        JButton btnSave = new JButton("Save", getIcon("icons/save.png"));
+        JButton btnCancel = new JButton("Cancel", getIcon("icons/cancel.png"));
+        toolBar.add(btnSave);
+        toolBar.add(btnCancel);
+        add(toolBar, BorderLayout.NORTH);
+
+        // --- Form ---
         JPanel formPanel = new JPanel(new GridLayout(5, 2, 10, 10));
         formPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
         formPanel.add(new JLabel("Name:"));     formPanel.add(txtName);
         formPanel.add(new JLabel("Surname:"));  formPanel.add(txtSurname);
         formPanel.add(new JLabel("Address:"));  formPanel.add(txtAddress);
-        formPanel.add(new JLabel("Phone:"));  formPanel.add(txtPhone);
+        formPanel.add(new JLabel("Phone:"));    formPanel.add(txtPhone);
         formPanel.add(new JLabel("Age:"));      formPanel.add(txtAge);
 
         if (p != null) {
@@ -37,51 +46,42 @@ public class EditorPerson extends JDialog {
             txtAge.setText(String.valueOf(p.age()));
         }
 
-        JPanel btnPanel = new JPanel();
-        JButton btnSave = new JButton("Save");
-        JButton btnCancel = new JButton("Cancel");
-
+        // --- Logic ---
         btnSave.addActionListener(_ -> {
-            if (validateAge()) {
-                if(p == null){
-                    personInfo = PersonFactory.createPerson(txtName.getText(),txtSurname.getText(),txtAddress.getText(),txtPhone.getText(),Integer.parseInt(txtAge.getText()));
+            try {
+                int age = Integer.parseInt(txtAge.getText());
+                if (p == null) {
+                    personInfo = PersonFactory.createPerson(txtName.getText(), txtSurname.getText(), txtAddress.getText(), txtPhone.getText(), age);
                 } else {
-                    PersonInfo newPersonInfo = new PersonInfo(p.id(),txtName.getText(),txtSurname.getText(),txtAddress.getText(),txtPhone.getText(),Integer.parseInt(txtAge.getText()));
-                    personInfo = PersonFactory.editPerson(newPersonInfo);
+                    personInfo = PersonFactory.editPerson(new PersonInfo(p.id(), txtName.getText(), txtSurname.getText(), txtAddress.getText(), txtPhone.getText(), age));
                 }
                 confirmed = true;
                 setVisible(false);
-            } else {
+            } catch (NumberFormatException e) {
                 JOptionPane.showMessageDialog(this, "Please enter a valid number for Age.");
             }
         });
 
         btnCancel.addActionListener(_ -> {
-                confirmed = false;
-                setVisible(false);
+            confirmed = false;
+            setVisible(false);
         });
 
-        btnPanel.add(btnSave);
-        btnPanel.add(btnCancel);
-
         add(formPanel, BorderLayout.CENTER);
-        add(btnPanel, BorderLayout.SOUTH);
         pack();
         setLocationRelativeTo(parent);
     }
 
-    private boolean validateAge() {
+    private ImageIcon getIcon(String path) {
+        File file = new File(path);
         try {
-            Integer.parseInt(txtAge.getText());
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
+            java.net.URL imgURL = file.toURI().toURL();
+            return new ImageIcon(imgURL);
+        } catch (MalformedURLException e) {
+            return null;
         }
     }
 
     public boolean isConfirmed() { return confirmed; }
-
-    public PersonInfo getPersonInfo() {
-        return personInfo;
-    }
+    public PersonInfo getPersonInfo() { return personInfo; }
 }

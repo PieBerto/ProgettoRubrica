@@ -4,50 +4,37 @@ import DTO.PersonInfo;
 import Entity.Person;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.PrintStream;
 import java.util.*;
 
 public class PersonFactory {
-    private static ArrayList<Person> people = new ArrayList<>();
-    private static File file = new File("save.txt");
+    private static final ArrayList<Person> people = new ArrayList<>();
 
     static{
-        if (!file.exists()) {
-            try {
-                boolean created = file.createNewFile();
-                if (!created) {
-                    throw new IOException("Unable to create file");
-                }
-            } catch (java.io.IOException e) {
-                System.err.println("Error creating file: " + e.getMessage());
-            }
-        }
         load();
     }
 
-
     private static void load() {
-        try (Scanner scanner = new Scanner(file)) {
-            while (scanner.hasNextLine()) {
-                String line = scanner.nextLine();
-                String[] parts = line.split(";");
-                if (parts.length == 5) {
-                    people.add(new Person(parts[0], parts[1], parts[2], parts[3], Integer.parseInt(parts[4])));
+        File dir = new File("informazioni");
+        File[] directoryListing = dir.listFiles();
+        if (directoryListing != null) {
+            for (File child : directoryListing) {
+                if (child.isFile()) {
+                    try (Scanner scanner = new Scanner(child)) {
+                        String line = scanner.nextLine();
+                        String[] parts = line.split(";");
+                        if (parts.length == 5) {
+                            people.add(new Person(parts[0], parts[1], parts[2], parts[3], Integer.parseInt(parts[4])));
+                        }
+                    } catch (java.io.FileNotFoundException e) {
+                        System.err.println("File not found exception: " + e.getMessage());
+                    }
                 }
             }
-        } catch (Exception e) {
-            System.err.println("Error loading file: " + e.getMessage());
         }
     }
-    private static void save(List<Person> people) {
-        try (PrintStream out = new PrintStream(file)) {
-            for (Person person : people) {
-                String line = person.toString();
-                out.println(line);
-            }
-        } catch (Exception e) {
-            System.err.println( "Error saving file: " + e.getMessage());
+    private static void save() {
+        for (Person p : PersonFactory.people) {
+            p.save();
         }
     }
     public static List<PersonInfo> getPeopleInfo() {
@@ -56,7 +43,7 @@ public class PersonFactory {
     public static PersonInfo createPerson(String name, String surname, String address, String phone, int age){
         Person  person = new Person(name, surname, address, phone, age);
         people.add(person);
-        save(people);
+        save();
         return person.toPersonInfo();
     }
     public static PersonInfo editPerson(PersonInfo pf){
@@ -68,15 +55,16 @@ public class PersonFactory {
             p.setAddress(pf.address());
             p.setPhone(pf.phone());
             p.setAge(pf.age());
-            save(people);
+            save();
             return p.toPersonInfo();
         } else {
             throw new RuntimeException("Person not found");
         }
     }
     public static void deletePerson(int id){
-        people.removeIf(p -> p.getId() == id);
-        save(people);
+        Person person = people.stream().filter(p -> p.getId() == id).findFirst().get();
+        person.getFile().delete();
+        people.remove(person);
     }
     public static PersonInfo getPersonInfo(int id) {
         return people.stream().filter(p -> p.getId() == id).findFirst().map(Person::toPersonInfo).orElse(null);

@@ -1,9 +1,9 @@
-import GUI.MainWindow;
+import GUI.LoginWindow;
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new MainWindow().setVisible(true));
+        SwingUtilities.invokeLater(() -> new LoginWindow().setVisible(true));
     }
 }
